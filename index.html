@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A browser-based pixel art sprite editor.">
+  <title>Square Gradient</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header>
+    <h1>Welcom to Square Gradient!</h1>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <label for="color-picker">Color:</label>
+      <input type="color" id="color-picker" value="#000000">
+      <button type="button" id="draw-btn">Draw</button>
+      <button type="button" id="erase-btn">Erase</button>
+      <button type="button" id="clear-btn">Clear</button>
+      <button type="button" id="export-btn">Export PNG</button>
+    </div>
+
+    <div id="pixel-grid"></div>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Nycole Medina</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

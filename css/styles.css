@@ -1,0 +1,24 @@
+/*
+  Base styles for Pixel Art Editor
+*/
+
+#pixel-grid {
+    display: grid;
+    width: 480px;
+    height: 480px;
+    max-width: 95vw;
+    aspect-ratio: 1 / 1;
+    border: 3px solid #000;
+    background-color: #fff;
+    image-rendering: pixelated;
+    user-select: none;
+}
+
+.pixel {
+    border: 1px solid #e0e0e0;
+    cursor: crosshair;
+}
+
+#pixel-grid.no-grid .pixel {
+    border: none;
+}
