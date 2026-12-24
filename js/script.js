@@ -87,3 +87,37 @@ clearBtn.addEventListener('click', () => {
 
 // Start with a 16x16 canvas
 createGrid(16);
+
+// Grab the Export button and track the current grid size
+const exportBtn = document.getElementById('export-btn');
+let currentGridSize = 16;
+
+// Inside your createGrid(size) function, remember to update:
+// currentGridSize = size;
+
+exportBtn.addEventListener('click', () => {
+    const scale = 16; // Exports a 16x16 grid as a crisp 256x256 PNG
+    const canvas = document.createElement('canvas');
+    canvas.width = currentGridSize * scale;
+    canvas.height = currentGridSize * scale;
+
+    const ctx = canvas.getContext('2d');
+    const pixels = document.querySelectorAll('.pixel');
+
+    // Fill each painted pixel onto the hidden canvas
+    pixels.forEach((pixel, index) => {
+        const color = pixel.style.backgroundColor;
+        if (color) {
+            const x = (index % currentGridSize) * scale;
+            const y = Math.floor(index / currentGridSize) * scale;
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, scale, scale);
+        }
+    });
+
+    // Convert canvas to PNG and trigger download
+    const link = document.createElement('a');
+    link.download = 'square-gradient-art.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+});
