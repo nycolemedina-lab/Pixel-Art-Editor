@@ -3,28 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="A browser-based pixel art sprite editor.">
+  <meta name="description" content="Square Gradient - A browser-based pixel art sprite editor.">
   <title>Square Gradient</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
   <header>
-    <h1>Welcom to Square Gradient!</h1>
+    <h1>Welcome to Square Gradient!</h1>
   </header>
 
   <main>
     <div class="toolbar">
-      <label for="color-picker">Color:</label>
-      <input type="color" id="color-picker" value="#000000">
-      <button type="button" id="draw-btn">Draw</button>
-      <button type="button" id="erase-btn">Erase</button>
-      <button type="button" id="clear-btn">Clear</button>
-      <button type="button" id="export-btn">Export PNG</button>
+      <!-- Color Controls -->
+      <div class="control-group">
+        <label for="color-picker">Color:</label>
+        <input type="color" id="color-picker" value="#000000">
+      </div>
+
+      <!-- Tools -->
+      <div class="control-group">
+        <button type="button" id="draw-btn" class="tool-btn active">Draw</button>
+        <button type="button" id="erase-btn" class="tool-btn">Erase</button>
+        <button type="button" id="fill-btn" class="tool-btn">Fill</button>
+      </div>
+
+      <!-- Modes & Grid -->
+      <div class="control-group">
+        <button type="button" id="mirror-btn" aria-pressed="false">Mirror: Off</button>
+        <button type="button" id="grid-toggle-btn" aria-pressed="true">Grid: On</button>
+        <label for="grid-size">Size:</label>
+        <select id="grid-size">
+          <option value="8">8x8</option>
+          <option value="16" selected>16x16</option>
+          <option value="32">32x32</option>
+        </select>
+      </div>
+
+      <!-- History & Actions -->
+      <div class="control-group">
+        <button type="button" id="undo-btn" disabled>Undo</button>
+        <button type="button" id="redo-btn" disabled>Redo</button>
+        <button type="button" id="clear-btn">Clear</button>
+        <button type="button" id="export-btn">Export PNG</button>
+      </div>
     </div>
 
-    <div id="pixel-grid"></div>
+    <!-- Preset & Recent Color Swatches -->
+    <div class="palette-bar">
+      <span>Palette:</span>
+      <div id="preset-swatches" class="swatch-list"></div>
+      <span class="recent-label">Recent:</span>
+      <div id="recent-swatches" class="swatch-list"></div>
+    </div>
 
+    <!-- Pixel Canvas -->
+    <div id="pixel-grid"></div>
   </main>
 
   <footer>

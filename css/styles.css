@@ -1,24 +1,155 @@
-/*
-  Base styles for Pixel Art Editor
-*/
+/* ==========================================================================
+   Base styles for Square Gradient - Pixel Art Editor
+   ========================================================================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
+body {
+  font-family: 'Courier New', monospace;
+  background-color: #f4f7f8;
+  color: #1a252c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 1.5rem 1rem;
+  gap: 1rem;
+}
+
+header h1 {
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 720px;
+}
+
+/* Toolbar & Controls */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+button,
+select {
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  padding: 0.45rem 0.75rem;
+  background-color: #ffffff;
+  color: #1a252c;
+  border: 2px solid #1a252c;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),
+select:hover {
+  background-color: #e6eef0;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.active {
+  background-color: #1a252c;
+  color: #ffffff;
+}
+
+#export-btn {
+  background-color: #fe7a15;
+  color: #ffffff;
+  border-color: #1a252c;
+}
+
+#export-btn:hover {
+  background-color: #e06305;
+}
+
+input[type="color"] {
+  width: 38px;
+  height: 32px;
+  border: 2px solid #1a252c;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+}
+
+/* Swatches */
+.palette-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.recent-label {
+  margin-left: 0.5rem;
+}
+
+.swatch-list {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #1a252c;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Pixel Grid */
 #pixel-grid {
-    display: grid;
-    width: 480px;
-    height: 480px;
-    max-width: 95vw;
-    aspect-ratio: 1 / 1;
-    border: 3px solid #000;
-    background-color: #fff;
-    image-rendering: pixelated;
-    user-select: none;
+  display: grid;
+  width: 480px;
+  height: 480px;
+  max-width: 95vw;
+  aspect-ratio: 1 / 1;
+  border: 3px solid #1a252c;
+  background-color: #ffffff;
+  image-rendering: pixelated;
+  user-select: none;
+  touch-action: none; /* Prevents scrolling while drawing on mobile */
 }
 
 .pixel {
-    border: 1px solid #e0e0e0;
-    cursor: crosshair;
+  border: 1px solid #e0e0e0;
+  cursor: crosshair;
 }
 
 #pixel-grid.no-grid .pixel {
-    border: none;
+  border: none;
+}
+
+footer {
+  margin-top: auto;
+  font-size: 0.85rem;
+  color: #4a5a63;
 }
