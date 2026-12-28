@@ -1,325 +1,284 @@
-// ==========================================================================
-// Square Gradient - Pixel Art Sprite Editor
-// ==========================================================================
-
-// 1. Grab DOM elements
-const grid = document.getElementById('pixel-grid');
-const colorPicker = document.getElementById('color-picker');
-const drawBtn = document.getElementById('draw-btn');
-const eraseBtn = document.getElementById('erase-btn');
-const fillBtn = document.getElementById('fill-btn');
-const mirrorBtn = document.getElementById('mirror-btn');
-const gridToggleBtn = document.getElementById('grid-toggle-btn');
-const gridSizeSelect = document.getElementById('grid-size');
-const undoBtn = document.getElementById('undo-btn');
-const redoBtn = document.getElementById('redo-btn');
-const clearBtn = document.getElementById('clear-btn');
-const exportBtn = document.getElementById('export-btn');
-const presetSwatchesContainer = document.getElementById('preset-swatches');
-const recentSwatchesContainer = document.getElementById('recent-swatches');
-
-// 2. Editor State
-let currentGridSize = parseInt(gridSizeSelect.value, 10);
-let currentMode = 'draw'; // 'draw' | 'erase' | 'fill'
-let isDrawing = false;
-let isMirror = false;
-let hasStrokeChanged = false;
-
-// History stacks for Undo / Redo (stores arrays of backgroundColor strings)
-let undoStack = [];
-let redoStack = [];
-const MAX_HISTORY = 40;
-
-// Swatches
-const PRESET_COLORS = [
-  '#000000', '#ffffff', '#0191b4', '#35bbca',
-  '#fe7a15', '#f8d90f', '#d3dd18', '#e63946'
-];
-let recentColors = [];
-
-// 3. History Helpers (Undo / Redo)
-function getGridState() {
-  return Array.from(document.querySelectorAll('.pixel')).map(
-    (p) => p.style.backgroundColor || ''
-  );
+/* ==========================================================================
+   Base styles for Square Gradient - Pixel Art Editor
+   ========================================================================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-function applyGridState(state) {
-  const pixels = document.querySelectorAll('.pixel');
-  pixels.forEach((pixel, i) => {
-    pixel.style.backgroundColor = state[i] || '';
-  });
+body {
+  font-family: 'Courier New', monospace;
+  background-color: #f4f7f8;
+  color: #1a252c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 1.5rem 1rem;
+  gap: 1rem;
 }
 
-function saveHistory() {
-  undoStack.push(getGridState());
-  if (undoStack.length > MAX_HISTORY) {
-    undoStack.shift();
-  }
-  redoStack = [];
-  updateHistoryButtons();
+header h1 {
+  font-size: 1.6rem;
+  text-align: center;
 }
 
-function updateHistoryButtons() {
-  undoBtn.disabled = undoStack.length === 0;
-  redoBtn.disabled = redoStack.length === 0;
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 900px;
 }
 
-// 4. Recent Color Swatches
-function renderSwatches(container, colors) {
-  container.innerHTML = '';
-  colors.forEach((color) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'swatch';
-    btn.style.backgroundColor = color;
-    btn.title = color;
-    btn.setAttribute('aria-label', `Select color ${color}`);
-    btn.addEventListener('click', () => {
-      colorPicker.value = color;
-      if (currentMode === 'erase') {
-        setMode('draw');
-      }
-    });
-    container.appendChild(btn);
-  });
+/* Toolbar & Controls */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
 }
 
-function addRecentColor(hexColor) {
-  const normalized = hexColor.toLowerCase();
-  if (recentColors[0] === normalized) return;
-  recentColors = [normalized, ...recentColors.filter((c) => c !== normalized)].slice(0, 6);
-  renderSwatches(recentSwatchesContainer, recentColors);
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
-// 5. Tool Mode Helper
-function setMode(mode) {
-  currentMode = mode;
-  [drawBtn, eraseBtn, fillBtn].forEach((btn) => btn.classList.remove('active'));
-  if (mode === 'draw') drawBtn.classList.add('active');
-  if (mode === 'erase') eraseBtn.classList.add('active');
-  if (mode === 'fill') fillBtn.classList.add('active');
+button,
+select {
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  padding: 0.45rem 0.75rem;
+  background-color: #ffffff;
+  color: #1a252c;
+  border: 2px solid #1a252c;
+  cursor: pointer;
 }
 
-// 6. Painting & Flood Fill
-function paintSingleIndex(index, color) {
-  const pixels = document.querySelectorAll('.pixel');
-  if (!pixels[index]) return;
-  if (pixels[index].style.backgroundColor !== color) {
-    pixels[index].style.backgroundColor = color;
-    hasStrokeChanged = true;
-  }
+button:hover:not(:disabled),
+select:hover {
+  background-color: #e6eef0;
 }
 
-function applyBrush(index) {
-  const color = currentMode === 'erase' ? '' : colorPicker.value;
-  if (currentMode === 'draw') {
-    addRecentColor(colorPicker.value);
-  }
-
-  paintSingleIndex(index, color);
-
-  if (isMirror) {
-    const row = Math.floor(index / currentGridSize);
-    const col = index % currentGridSize;
-    const mirrorCol = currentGridSize - 1 - col;
-    const mirrorIndex = row * currentGridSize + mirrorCol;
-    paintSingleIndex(mirrorIndex, color);
-  }
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
-function floodFill(startIndex, newHexColor) {
-  const pixels = document.querySelectorAll('.pixel');
-  const startPixel = pixels[startIndex];
-  if (!startPixel) return;
-
-  // Use a temp element so browser converts hex to the exact same rgb() format
-  const targetColor = startPixel.style.backgroundColor;
-  const temp = document.createElement('div');
-  temp.style.backgroundColor = newHexColor;
-  const replacementColor = temp.style.backgroundColor;
-
-  if (targetColor === replacementColor) return;
-
-  saveHistory();
-  addRecentColor(newHexColor);
-
-  const stack = [startIndex];
-  const visited = new Set();
-
-  while (stack.length > 0) {
-    const idx = stack.pop();
-    if (visited.has(idx)) continue;
-    visited.add(idx);
-
-    const pixel = pixels[idx];
-    if (!pixel || pixel.style.backgroundColor !== targetColor) continue;
-
-    pixel.style.backgroundColor = replacementColor;
-
-    const row = Math.floor(idx / currentGridSize);
-    const col = idx % currentGridSize;
-
-    if (col > 0) stack.push(idx - 1);
-    if (col < currentGridSize - 1) stack.push(idx + 1);
-    if (row > 0) stack.push(idx - currentGridSize);
-    if (row < currentGridSize - 1) stack.push(idx + currentGridSize);
-  }
+button.active {
+  background-color: #1a252c;
+  color: #ffffff;
 }
 
-function handlePixelAction(index, isInitialClick) {
-  if (currentMode === 'fill') {
-    if (isInitialClick) {
-      floodFill(index, colorPicker.value);
-    }
-    return;
-  }
-
-  if (isInitialClick) {
-    saveHistory();
-    hasStrokeChanged = false;
-  }
-  applyBrush(index);
+.small-btn {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
 }
 
-// 7. Build Grid
-function createGrid(size) {
-  currentGridSize = size;
-  grid.innerHTML = '';
-  grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-  undoStack = [];
-  redoStack = [];
-  updateHistoryButtons();
-
-  for (let i = 0; i < size * size; i++) {
-    const pixel = document.createElement('div');
-    pixel.classList.add('pixel');
-    pixel.dataset.index = i;
-
-    pixel.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      isDrawing = true;
-      handlePixelAction(i, true);
-    });
-
-    pixel.addEventListener('mouseenter', () => {
-      if (isDrawing) {
-        handlePixelAction(i, false);
-      }
-    });
-
-    grid.appendChild(pixel);
-  }
+#export-btn {
+  background-color: #fe7a15;
+  color: #ffffff;
+  border-color: #1a252c;
 }
 
-// Touch Support (Mobile Drawing)
-grid.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  const touch = e.touches[0];
-  const target = document.elementFromPoint(touch.clientX, touch.clientY);
-  if (target && target.classList.contains('pixel')) {
-    isDrawing = true;
-    handlePixelAction(parseInt(target.dataset.index, 10), true);
-  }
-}, { passive: false });
-
-grid.addEventListener('touchmove', (e) => {
-  e.preventDefault();
-  if (!isDrawing) return;
-  const touch = e.touches[0];
-  const target = document.elementFromPoint(touch.clientX, touch.clientY);
-  if (target && target.classList.contains('pixel')) {
-    handlePixelAction(parseInt(target.dataset.index, 10), false);
-  }
-}, { passive: false });
-
-// Stop Drawing
-function stopDrawing() {
-  if (isDrawing && !hasStrokeChanged && currentMode !== 'fill') {
-    // Nothing changed on this stroke; remove redundant snapshot
-    undoStack.pop();
-    updateHistoryButtons();
-  }
-  isDrawing = false;
-  hasStrokeChanged = false;
+#export-btn:hover {
+  background-color: #e06305;
 }
 
-window.addEventListener('mouseup', stopDrawing);
-window.addEventListener('touchend', stopDrawing);
+input[type="color"] {
+  width: 38px;
+  height: 32px;
+  border: 2px solid #1a252c;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+}
 
-// 8. Wire up Toolbar Buttons
-drawBtn.addEventListener('click', () => setMode('draw'));
-eraseBtn.addEventListener('click', () => setMode('erase'));
-fillBtn.addEventListener('click', () => setMode('fill'));
+/* Editable Palette Bar */
+.palette-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
 
-mirrorBtn.addEventListener('click', () => {
-  isMirror = !isMirror;
-  mirrorBtn.textContent = isMirror ? 'Mirror: On' : 'Mirror: Off';
-  mirrorBtn.setAttribute('aria-pressed', String(isMirror));
-  mirrorBtn.classList.toggle('active', isMirror);
-});
+.recent-label {
+  margin-left: 0.5rem;
+}
 
-gridToggleBtn.addEventListener('click', () => {
-  const hidden = grid.classList.toggle('no-grid');
-  gridToggleBtn.textContent = hidden ? 'Grid: Off' : 'Grid: On';
-  gridToggleBtn.setAttribute('aria-pressed', String(!hidden));
-});
+.swatch-list {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
 
-gridSizeSelect.addEventListener('change', (e) => {
-  createGrid(parseInt(e.target.value, 10));
-});
+.swatch-wrapper {
+  position: relative;
+  display: inline-flex;
+}
 
-undoBtn.addEventListener('click', () => {
-  if (undoStack.length === 0) return;
-  redoStack.push(getGridState());
-  const prevState = undoStack.pop();
-  applyGridState(prevState);
-  updateHistoryButtons();
-});
+.swatch {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #1a252c;
+  padding: 0;
+  cursor: pointer;
+}
 
-redoBtn.addEventListener('click', () => {
-  if (redoStack.length === 0) return;
-  undoStack.push(getGridState());
-  const nextState = redoStack.pop();
-  applyGridState(nextState);
-  updateHistoryButtons();
-});
+.swatch.selected {
+  outline: 2px solid #fe7a15;
+  outline-offset: 1px;
+}
 
-clearBtn.addEventListener('click', () => {
-  saveHistory();
-  document.querySelectorAll('.pixel').forEach((pixel) => {
-    pixel.style.backgroundColor = '';
-  });
-});
+.swatch-delete {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  font-size: 10px;
+  line-height: 1;
+  border: 1px solid #1a252c;
+  background: #ffffff;
+  color: #1a252c;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
 
-// Export PNG
-exportBtn.addEventListener('click', () => {
-  const scale = currentGridSize === 32 ? 16 : 32; // Exports crisp 512x512 or 256x256 PNG
-  const canvas = document.createElement('canvas');
-  canvas.width = currentGridSize * scale;
-  canvas.height = currentGridSize * scale;
+.swatch-wrapper:hover .swatch-delete {
+  display: flex;
+}
 
-  const ctx = canvas.getContext('2d');
-  const pixels = document.querySelectorAll('.pixel');
+/* Workspace Layout (Canvas + Layers) */
+.workspace {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.25rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
 
-  pixels.forEach((pixel, index) => {
-    const color = pixel.style.backgroundColor;
-    if (color) {
-      const x = (index % currentGridSize) * scale;
-      const y = Math.floor(index / currentGridSize) * scale;
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, scale, scale);
-    }
-  });
+/* Pixel Grid */
+#pixel-grid {
+  display: grid;
+  width: 480px;
+  height: 480px;
+  max-width: 95vw;
+  aspect-ratio: 1 / 1;
+  border: 3px solid #1a252c;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #eaeaea 25%, transparent 25%),
+    linear-gradient(-45deg, #eaeaea 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eaeaea 75%),
+    linear-gradient(-45deg, transparent 75%, #eaeaea 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  image-rendering: pixelated;
+  user-select: none;
+  touch-action: none;
+}
 
-  const link = document.createElement('a');
-  link.download = 'square-gradient-art.png';
-  link.href = canvas.toDataURL('image/png');
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-});
+.pixel {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  cursor: crosshair;
+}
 
-// 9. Initialize Editor
-renderSwatches(presetSwatchesContainer, PRESET_COLORS);
-createGrid(currentGridSize);
+#pixel-grid.no-grid .pixel {
+  border: none;
+}
+
+/* Layers Panel */
+.layers-panel {
+  width: 240px;
+  max-width: 95vw;
+  background: #ffffff;
+  border: 3px solid #1a252c;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.layers-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #1a252c;
+  padding-bottom: 0.4rem;
+}
+
+.layers-header h2 {
+  font-size: 1rem;
+}
+
+.layers-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.layer-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem;
+  border: 2px solid #cfd8dc;
+  background: #f9fbfc;
+  cursor: pointer;
+}
+
+.layer-item.active {
+  border-color: #fe7a15;
+  background: #fff3e6;
+}
+
+.layer-name {
+  flex: 1;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: bold;
+  border: none;
+  background: transparent;
+  color: #1a252c;
+  min-width: 0;
+  padding: 0.15rem;
+}
+
+.layer-name:focus {
+  outline: 1px solid #1a252c;
+  background: #ffffff;
+}
+
+.layer-btn {
+  padding: 0.15rem 0.35rem;
+  font-size: 0.7rem;
+  border: 1px solid #1a252c;
+}
+
+.layer-btn.hidden-layer {
+  opacity: 0.4;
+}
+
+footer {
+  margin-top: auto;
+  font-size: 0.85rem;
+  color: #4a5a63;
+}

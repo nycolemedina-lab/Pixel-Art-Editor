@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Square Gradient - A browser-based pixel art sprite editor.">
+  <meta name="description" content="Square Gradient - A browser-based pixel art sprite editor with editable palettes and layers.">
   <title>Square Gradient</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -44,21 +44,33 @@
       <div class="control-group">
         <button type="button" id="undo-btn" disabled>Undo</button>
         <button type="button" id="redo-btn" disabled>Redo</button>
-        <button type="button" id="clear-btn">Clear</button>
+        <button type="button" id="clear-btn">Clear Layer</button>
         <button type="button" id="export-btn">Export PNG</button>
       </div>
     </div>
 
-    <!-- Preset & Recent Color Swatches -->
+    <!-- Editable Palette & Recent Colors -->
     <div class="palette-bar">
       <span>Palette:</span>
       <div id="preset-swatches" class="swatch-list"></div>
+      <button type="button" id="add-swatch-btn" class="small-btn" title="Add current color to palette">+ Add</button>
+      <button type="button" id="replace-swatch-btn" class="small-btn" title="Replace selected swatch with current color">Replace</button>
       <span class="recent-label">Recent:</span>
       <div id="recent-swatches" class="swatch-list"></div>
     </div>
 
-    <!-- Pixel Canvas -->
-    <div id="pixel-grid"></div>
+    <!-- Workspace: Canvas + Layers Panel -->
+    <div class="workspace">
+      <div id="pixel-grid"></div>
+
+      <aside class="layers-panel" aria-label="Layers Panel">
+        <div class="layers-header">
+          <h2>Layers</h2>
+          <button type="button" id="add-layer-btn" class="small-btn">+ Layer</button>
+        </div>
+        <ul id="layers-list" class="layers-list"></ul>
+      </aside>
+    </div>
   </main>
 
   <footer>
